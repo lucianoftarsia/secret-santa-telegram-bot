@@ -11,15 +11,23 @@ uv sync --locked
 uv run amigo-invisible --help
 ```
 
-La CLI por ahora muestra la ayuda. La lógica del sorteo y el envío están en la notebook local `amigoInvisible.ipynb`.
+## Comandos
 
-## Notebook
+| Comando | Qué hace |
+| --- | --- |
+| `uv run amigo-invisible probar-envio` | Manda un mensaje de prueba a todos los participantes para comprobar que puedan recibirlo. |
+| `uv run amigo-invisible sortear` | Hace el sorteo con las restricciones disponibles, lo valida, guarda `resultados.json` y envía a cada participante su asignación. |
+| `uv run amigo-invisible validar-resultado [archivo]` | Indica por consola si el resultado cumple las reglas y las restricciones actuales, sin mostrar asignaciones ni contactar a Telegram. Si omitís el archivo, usa `resultados.json`. Devuelve `0` si es válido y `1` si falla la validación. |
 
-Para ejecutar `amigoInvisible.ipynb`, necesitás un archivo `.env` en la raíz del repositorio con esta variable. `.env` está en `.gitignore`.
+`sortear` guarda el resultado antes de enviar los mensajes. Si ya existe `resultados.json`, vuelve a validar esa asignación y la reenvía a todos, incluidos quienes ya la recibieron. Ambos comandos de envío indican cuántos mensajes confirmó Telegram e informan los envíos que quedaron sin confirmar.
+
+## Token de Telegram
+
+Para usar los comandos de envío o ejecutar la notebook, necesitás un archivo `.env` en la raíz del repositorio con esta variable. `.env` está en `.gitignore`.
 
 | Variable | Para qué se usa |
 | --- | --- |
-| `TELEGRAM_BOT_TOKEN` | Token que entrega BotFather. La notebook lo usa para autenticar al bot al consultar actualizaciones (`getUpdates`) y enviar mensajes (`sendMessage`). |
+| `TELEGRAM_BOT_TOKEN` | Token que entrega BotFather. La CLI lo usa para enviar mensajes. La notebook también lo usa para consultar actualizaciones. |
 
 Usá este formato y reemplazá el marcador por el token del bot.
 
@@ -27,11 +35,11 @@ Usá este formato y reemplazá el marcador por el token del bot.
 TELEGRAM_BOT_TOKEN=<token_del_bot>
 ```
 
-Después de sincronizar el entorno, abrí la notebook en VS Code, elegí `.venv/bin/python` como kernel y ejecutá las celdas desde la primera. [Guía de uv para notebooks en VS Code](https://docs.astral.sh/uv/guides/integration/jupyter/#using-jupyter-from-vs-code)
+Para ejecutar `amigoInvisible.ipynb` por separado, abrila en VS Code después de sincronizar el entorno, elegí `.venv/bin/python` como kernel y ejecutá las celdas desde la primera. [Guía de uv para notebooks en VS Code](https://docs.astral.sh/uv/guides/integration/jupyter/#using-jupyter-from-vs-code)
 
 ## Archivos locales del sorteo
 
-`participantes.json` y `restricciones.json` van en la raíz del repositorio y están en `.gitignore`. Por ahora la notebook sigue usando los datos definidos en sus celdas.
+`participantes.json`, `restricciones.json` y `resultados.json` van en la raíz del repositorio y están en `.gitignore`. La notebook sigue usando los datos definidos en sus celdas.
 
 ### `participantes.json`
 
@@ -55,7 +63,19 @@ Es un objeto JSON cuyas claves son los nombres de quienes regalan y cuyos valore
 }
 ```
 
-Cuando se implemente la lectura, este archivo será opcional. En un primer sorteo sin historial se podrá omitir o usar un objeto vacío (`{}`).
+En un primer sorteo sin historial, podés omitir este archivo o usar un objeto vacío (`{}`).
+
+### `resultados.json`
+
+Guarda el sorteo actual en el mismo formato que `restricciones.json`, con una asignación por participante. Las restricciones del año anterior se conservan al guardar el resultado.
+
+Cuando quieras usar el resultado actual como restricción para el año siguiente, ejecutá este script desde la raíz del repositorio.
+
+```sh
+uv run python -m secret_santa_telegram_bot.rollover
+```
+
+El script valida `resultados.json` y lo renombra a `restricciones.json` en una sola operación que reemplaza las restricciones anteriores. Si falta el resultado o es inválido, las restricciones existentes se conservan.
 
 ## Desarrollo
 

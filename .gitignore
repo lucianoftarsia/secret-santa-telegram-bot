@@ -8,3 +8,5 @@ __pycache__/
 /amigoInvisible.ipynb
 /participantes.json
 /restricciones.json
+/resultados.json
+/.resultados-*.tmp
