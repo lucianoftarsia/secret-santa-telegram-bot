@@ -1,0 +1,30 @@
+[project]
+name = "secret-santa-telegram-bot"
+version = "0.1.0"
+description = "Aplicación de línea de comandos para organizar un amigo invisible por Telegram."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "python-dotenv>=1.2.2",
+    "requests",
+]
+
+[project.scripts]
+amigo-invisible = "secret_santa_telegram_bot.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.2,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib"]
+
+[dependency-groups]
+dev = [
+    "ipykernel",
+    "pytest",
+    "ruff>=0.16.2",
+]
