@@ -1,5 +1,6 @@
 from collections.abc import Iterable, Mapping
-from random import shuffle
+from itertools import permutations
+from random import choice
 
 
 def draw_assignments(
@@ -13,33 +14,18 @@ def draw_assignments(
         )
 
     previous = previous_assignments if previous_assignments is not None else {}
-    available = set(names)
-    assignments: dict[str, str] = {}
-
-    def assign(index: int) -> bool:
-        if index == len(names):
-            return True
-
-        giver = names[index]
-        excluded = {giver, previous.get(giver)}
-        candidates = [
-            name for name in names if name in available and name not in excluded
-        ]
-        shuffle(candidates)
-
-        for recipient in candidates:
-            assignments[giver] = recipient
-            available.remove(recipient)
-            if assign(index + 1):
-                return True
-            available.add(recipient)
-            del assignments[giver]
-
-        return False
-
-    if not assign(0):
+    valid_arrangements = [
+        recipients
+        for recipients in permutations(names)
+        if all(
+            recipient != giver and recipient != previous.get(giver)
+            for giver, recipient in zip(names, recipients, strict=True)
+        )
+    ]
+    if not valid_arrangements:
         raise ValueError("Las restricciones impiden completar el sorteo.")
-    return assignments
+
+    return dict(zip(names, choice(valid_arrangements), strict=True))
 
 
 def validate_assignments(

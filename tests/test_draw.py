@@ -1,5 +1,9 @@
+from collections import Counter
+from unittest.mock import Mock
+
 import pytest
 
+from secret_santa_telegram_bot import draw
 from secret_santa_telegram_bot.draw import draw_assignments, validate_assignments
 
 PARTICIPANTS = ("Ana", "Bruno", "Clara")
@@ -19,6 +23,27 @@ def test_draw_gives_and_receives_once(previous):
 def test_draw_rejects_impossible_restrictions():
     with pytest.raises(ValueError, match="impiden completar el sorteo"):
         draw_assignments(("Ana", "Bruno"), {"Ana": "Bruno"})
+
+
+@pytest.mark.parametrize(
+    ("previous", "candidates"),
+    [
+        (None, [("Bruno", "Clara", "Ana"), ("Clara", "Ana", "Bruno")]),
+        ({"Ana": "Bruno"}, [("Clara", "Ana", "Bruno")]),
+    ],
+)
+def test_draw_chooses_once_from_all_valid_arrangements(
+    monkeypatch, previous, candidates
+):
+    choose = Mock(return_value=candidates[-1])
+    monkeypatch.setattr(draw, "choice", choose)
+
+    result = draw_assignments(PARTICIPANTS, previous)
+
+    choose.assert_called_once()
+    (arrangements,) = choose.call_args.args
+    assert Counter(arrangements) == Counter(candidates)
+    assert result == dict(zip(PARTICIPANTS, candidates[-1], strict=True))
 
 
 def test_validator_accepts_a_valid_draw():
