@@ -11,7 +11,18 @@ from .storage import (
     load_results,
     save_results,
 )
-from .telegram import TelegramError, load_bot_token, send_message
+from .telegram import TelegramError, list_private_chats, load_bot_token, send_message
+
+
+def _list_chats(_args: argparse.Namespace) -> int:
+    chats = list_private_chats(token=load_bot_token())
+    if not chats:
+        print("No hay chats privados en las actualizaciones pendientes.")
+
+    for chat_id, name in chats.items():
+        display_name = "".join(char if char.isprintable() else " " for char in name)
+        print(f"{display_name} ({chat_id})")
+    return 0
 
 
 def _send_messages(
@@ -93,6 +104,11 @@ def main() -> int:
         description="Organiza un sorteo de amigo invisible por Telegram.",
     )
     commands = parser.add_subparsers(dest="comando")
+    chats = commands.add_parser(
+        "listar-chats",
+        help="Muestra el nombre y chatID de los chats privados recientes.",
+    )
+    chats.set_defaults(run=_list_chats)
     test_delivery = commands.add_parser(
         "probar-envio", help="Manda un mensaje de prueba a cada participante."
     )
@@ -120,6 +136,6 @@ def main() -> int:
 
     try:
         return args.run(args)
-    except (OSError, TypeError, ValueError) as error:
+    except (OSError, TelegramError, TypeError, ValueError) as error:
         print(f"No se pudo completar el comando. {error}", file=sys.stderr)
         return 1
